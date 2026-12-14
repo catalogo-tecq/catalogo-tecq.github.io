@@ -443,6 +443,6 @@ render();
   document.getElementById('pvm').onclick = () => { if (doc) { scale = Math.max(scale - .25, .5); draw(); } };
 }
 </script>
-<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){});}</script>
 </body>
 </html>
