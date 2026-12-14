@@ -171,6 +171,11 @@ try { const c = JSON.parse(localStorage.getItem('tecq_cat') || 'null'); if (c &&
 
 /* ===== Añadidos hechos por Claude (se aplican una vez y se guardan) ===== */
 const PATCHES = [
+{"ruta": ["Biolitec", "Vascular (varices)", "Bomba de tumescencia"], "doc": {"t": "Ficha técnica", "f": "docs/Biolitec_ELVeS_Accesorios_Ficha.pdf", "n": "Accesorios ELVeS · referencias y uso"}},
+  {"ruta": ["Biolitec", "Vascular (varices)", "Set de tumescencia"], "doc": {"t": "Ficha técnica", "f": "docs/Biolitec_ELVeS_Accesorios_Ficha.pdf", "n": "Accesorios ELVeS · referencias y uso"}},
+  {"ruta": ["Biolitec", "Vascular (varices)", "Introductor 5 Fr (11 cm)"], "doc": {"t": "Ficha técnica", "f": "docs/Biolitec_ELVeS_Accesorios_Ficha.pdf", "n": "Accesorios ELVeS · referencias y uso"}},
+  {"ruta": ["Biolitec", "Vascular (varices)", "Y-Connector Pack"], "doc": {"t": "Ficha técnica", "f": "docs/Biolitec_ELVeS_Accesorios_Ficha.pdf", "n": "Accesorios ELVeS · referencias y uso"}},
+  {"ruta": ["Biolitec", "Vascular (varices)", "Fibra Bare Fiber Flat Tip 600 µm"], "doc": {"t": "Ficha técnica", "f": "docs/Biolitec_ELVeS_Accesorios_Ficha.pdf", "n": "Accesorios ELVeS · referencias y uso"}},
   {ruta: ['Biolitec', 'Otras especialidades', 'TULA'], doc: {t: 'Ficha técnica', f: 'docs/Biolitec_TULA_FichaTecnica.pdf', n: 'TULA® DUAL · ficha de producto y referencias'}, ref: '503100410 / 503200329'}
 ];
 function applyPatches() {
