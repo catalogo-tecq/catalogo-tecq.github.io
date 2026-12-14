@@ -284,7 +284,7 @@ q.addEventListener('input', () => { sel = null; render(); });
 const ED = {on: false, dirty: 0, art: null, assets: null, confirm: null};
 const numIn = s => { const t = String(s).trim().replace(/\s*€$/, ''); if (/^\d{1,3}(\.\d{3})*(,\d+)?$|^\d+(,\d+)?$|^\d+\.\d{1,2}$/.test(t)) return parseFloat(/,/.test(t) || /\.\d{3}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t); return null; };
 const fmtIn = p => typeof p === 'number' ? String(p).replace('.', ',') : (p || '');
-function touch() { ED.dirty++; $('savebar').classList.add('on'); $('svmsg').textContent = 'Cambios sin guardar'; }
+function touch() { ED.dirty++; $('savebar').classList.add('on'); $('svmsg').textContent = 'Guardando en un momento…'; clearTimeout(svT); svT = setTimeout(guardar, 1200); }
 function ask(key, label) { if (ED.confirm === key) { ED.confirm = null; return true; } ED.confirm = key; flash(label); return false; }
 function flash(t) { $('svmsg').textContent = t; $('savebar').classList.add('on'); setTimeout(() => { if (!ED.dirty) $('savebar').classList.remove('on'); else $('svmsg').textContent = 'Cambios sin guardar'; }, 3000); }
 function edbar() {
@@ -380,24 +380,30 @@ $('edb').addEventListener('click', () => {
   ED.on = !ED.on; $('edb').classList.toggle('on', ED.on); $('edb').textContent = ED.on ? 'Terminar de editar' : 'Editar'; render();
 });
 $('svno').addEventListener('click', () => { ED.dirty = 0; try { localStorage.removeItem('tecq_cat'); } catch (_) {} location.reload(); });
-$('svok').addEventListener('click', async () => {
+let svT = null, svBusy = false, svAgain = false;
+async function guardar() {
   if (!sbOn()) { $('svmsg').textContent = 'No se puede guardar todavía'; return; }
-  const ok = $('svok'); ok.disabled = true; $('svmsg').textContent = 'Guardando…';
+  if (svBusy) { svAgain = true; return; }
+  svBusy = true; clearTimeout(svT); const ok = $('svok'); ok.disabled = true;
+  $('savebar').classList.add('on'); $('svmsg').textContent = 'Guardando…';
+  const n0 = ED.dirty;
   try {
-    const t = await sbRpc('guardar_catalogo', {p_codigo: SB.codigo, p_data: CATALOGO, p_autor: SB.autor, p_base: SB.base});
-    SB.base = t; ED.dirty = 0;
+    const t = await sbRpc('guardar_catalogo', {p_codigo: '', p_data: CATALOGO, p_autor: SB.autor, p_base: SB.base});
+    SB.base = t; if (ED.dirty === n0) ED.dirty = 0;
     try { localStorage.setItem('tecq_cat', JSON.stringify({data: CATALOGO, updated_at: t})); } catch (_) {}
-    $('svmsg').textContent = 'Guardado ✓ Ya lo ven todos'; setTimeout(() => { if (!ED.dirty) $('savebar').classList.remove('on'); }, 2500);
+    $('svmsg').textContent = 'Guardado ✓'; $('upd').textContent = '· Guardado ' + new Date(t).toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
+    setTimeout(() => { if (!ED.dirty) $('savebar').classList.remove('on'); }, 2000);
   } catch (err) {
-    if (err.code === 'conflict') $('svmsg').textContent = 'Otra persona guardó cambios mientras editabas. Pulsa Descartar para cargar su versión y repite tu cambio.';
-    else $('svmsg').textContent = navigator.onLine === false ? 'Sin conexión: no se ha guardado' : 'No se ha podido guardar: ' + err.message.slice(0, 80);
-  } finally { ok.disabled = false; }
-});
+    if (err.code === 'conflict') $('svmsg').textContent = '⚠️ Otra persona guardó a la vez. Pulsa Descartar y repite tu cambio.';
+    else $('svmsg').textContent = '⚠️ NO guardado: ' + (navigator.onLine === false ? 'sin conexión' : String(err.message).slice(0, 90));
+  } finally { svBusy = false; ok.disabled = false; if (svAgain) { svAgain = false; guardar(); } }
+}
+$('svok').addEventListener('click', guardar);
 async function sbLoad() {
   if (!sbOn()) return;
   try {
     const r = await fetch(`${SB.url}/rest/v1/catalogo?id=eq.1&select=data,updated_at,updated_by`, {headers: sbH(), cache: 'no-store'});
-    if (!r.ok) return; const j = await r.json();
+    if (!r.ok) { $('upd').textContent = '· ⚠️ Base de datos: error ' + r.status + ' ' + (await r.text()).slice(0, 80); return; } const j = await r.json();
     if (j[0] && Array.isArray(j[0].data) && j[0].data.length) {
       if (ED.dirty) return;
       const changed = j[0].updated_at !== SB.base;
@@ -407,8 +413,9 @@ async function sbLoad() {
       $('upd').textContent = '· Actualizado ' + new Date(SB.base).toLocaleString('es-ES', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) + (j[0].updated_by ? ' por ' + j[0].updated_by : '');
     } else {
       SB.base = await sbRpc('guardar_catalogo', {p_codigo: '', p_data: CATALOGO, p_autor: 'Carga inicial', p_base: null});
+      $('upd').textContent = '· Catálogo subido a la base de datos ✓';
     }
-  } catch (_) {}
+  } catch (err) { $('upd').textContent = '· ⚠️ Base de datos: ' + String(err && err.message || err).slice(0, 90); }
 }
 async function historial() {
   const bar = $('edbar'); bar.innerHTML = '<span class="msgline">Cargando historial…</span>';
@@ -422,7 +429,7 @@ try { const v = JSON.parse(sessionStorage.getItem('cat_view') || 'null'); sessio
 if (sbOn()) $('edb').style.display = 'inline-block';
 sbLoad();
 addEventListener('focus', () => { if (!ED.on) sbLoad(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !ED.on) sbLoad(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && ED.dirty) guardar(); if (!document.hidden && !ED.on) sbLoad(); });
 render();
 }
 </script>
