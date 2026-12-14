@@ -169,6 +169,22 @@ async function sbRpc(fn, args) {
 try { SB.autor = localStorage.getItem('tecq_autor') || ''; } catch (_) {}
 try { const c = JSON.parse(localStorage.getItem('tecq_cat') || 'null'); if (c && Array.isArray(c.data) && c.data.length) { CATALOGO = c.data; SB.base = c.updated_at || null; } } catch (_) {}
 
+/* ===== Añadidos hechos por Claude (se aplican una vez y se guardan) ===== */
+const PATCHES = [
+  {ruta: ['Biolitec', 'Otras especialidades', 'TULA'], doc: {t: 'Ficha técnica', f: 'docs/Biolitec_TULA_FichaTecnica.pdf', n: 'TULA® DUAL · ficha de producto y referencias'}, ref: '503100410 / 503200329'}
+];
+function applyPatches() {
+  let ch = false;
+  for (const p of PATCHES) {
+    let items = CATALOGO, n = null;
+    for (const nom of p.ruta) { n = (items || []).find(x => x.nombre === nom); if (!n) break; items = n.items; }
+    if (!n || isFolder(n)) continue;
+    n.docs = n.docs || [];
+    if (p.doc && !n.docs.some(d => d.f === p.doc.f)) { n.docs.push(p.doc); ch = true; if (p.ref && !n.ref) n.ref = p.ref; }
+  }
+  return ch;
+}
+
 const COLOR = {Cardiolink:'#c8102e', Biolitec:'#0057b8', DGM:'#6d2fb0',Saesco:'#0a7d55'};
 const $ = id => document.getElementById(id);
 const q = $('q');
@@ -408,6 +424,7 @@ async function sbLoad() {
       if (ED.dirty) return;
       const changed = j[0].updated_at !== SB.base;
       CATALOGO = j[0].data; SB.base = j[0].updated_at;
+      const patched = applyPatches(); if (patched) setTimeout(guardar, 300);
       try { localStorage.setItem('tecq_cat', JSON.stringify({data: CATALOGO, updated_at: SB.base})); } catch (_) {}
       if (changed) { try { at(path); if (sel) at(sel.split('.').map(Number)); } catch (_) { path = []; sel = null; } render(); }
       $('upd').textContent = '· Actualizado ' + new Date(SB.base).toLocaleString('es-ES', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) + (j[0].updated_by ? ' por ' + j[0].updated_by : '');
@@ -426,6 +443,7 @@ async function historial() {
 }
 addEventListener('beforeunload', e => { if (ED.dirty) { e.preventDefault(); e.returnValue = ''; } });
 try { const v = JSON.parse(sessionStorage.getItem('cat_view') || 'null'); sessionStorage.removeItem('cat_view'); if (v) { path = v.path || []; sel = v.sel || null; try { at(path); if (sel) at(sel.split('.').map(Number)); } catch (_) { path = []; sel = null; } } } catch (_) {}
+applyPatches();
 if (sbOn()) $('edb').style.display = 'inline-block';
 sbLoad();
 addEventListener('focus', () => { if (!ED.on) sbLoad(); });
