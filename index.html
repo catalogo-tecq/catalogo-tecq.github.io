@@ -157,6 +157,7 @@ let CATALOGO = [{"nombre":"Cardiolink","items":[{"nombre":"Mallas DynaMesh","ite
 const SUPA_URL = '';   // p.ej. https://xxxx.supabase.co
 const SUPA_KEY = '';   // clave "anon public"
 const SB = {url: SUPA_URL.replace(/\/$/, ''), key: SUPA_KEY, base: null, autor: '', codigo: ''};
+if (!SB.autor) SB.autor = (navigator.platform || 'Móvil');
 const sbOn = () => !!(SB.url && SB.key);
 const sbH = (extra) => Object.assign({apikey: SB.key, Authorization: 'Bearer ' + SB.key}, extra || {});
 async function sbRpc(fn, args) {
@@ -165,7 +166,7 @@ async function sbRpc(fn, args) {
   if (!r.ok) { const m = (j && (j.message || j.hint)) || t || r.status; const e = new Error(String(m)); e.code = /codigo_incorrecto/.test(m) ? 'codigo' : /conflicto/.test(m) ? 'conflict' : 'error'; throw e; }
   return j;
 }
-try { SB.codigo = localStorage.getItem('tecq_codigo') || ''; SB.autor = localStorage.getItem('tecq_autor') || ''; } catch (_) {}
+try { SB.autor = localStorage.getItem('tecq_autor') || ''; } catch (_) {}
 try { const c = JSON.parse(localStorage.getItem('tecq_cat') || 'null'); if (c && Array.isArray(c.data) && c.data.length) { CATALOGO = c.data; SB.base = c.updated_at || null; } } catch (_) {}
 
 const COLOR = {Cardiolink:'#c8102e', Biolitec:'#0057b8', DGM:'#6d2fb0',Saesco:'#0a7d55'};
@@ -374,22 +375,13 @@ $('edbar').addEventListener('click', e => {
   else if (a === 'okfold') { const v = $('e_fold').value.trim(); if (v) { n.nombre = v; touch(); } render(); }
   else if (a === 'delfold') { if (!ask('f' + path.join('.'), `Pulsa otra vez para borrar "${n.nombre}" y sus ${count(n)} productos`)) return; at(path.slice(0, -1)).items.splice(path.at(-1), 1); touch(); go(path.slice(0, -1)); }
 });
-$('edb').addEventListener('click', async () => {
-  if (!ED.on) {
-    if (!sbOn()) { flash('La edición todavía no está activada'); return; }
-    if (!SB.codigo) {
-      const c = (prompt('Código para editar el catálogo:') || '').trim(); if (!c) return;
-      let ok = false; try { ok = await sbRpc('comprobar_codigo', {p_codigo: c}); } catch (_) { flash('Sin conexión. Inténtalo con internet.'); return; }
-      if (!ok) { flash('Código incorrecto'); return; }
-      SB.codigo = c; try { localStorage.setItem('tecq_codigo', c); } catch (_) {}
-    }
-    if (!SB.autor) { const a = (prompt('Tu nombre (para saber quién hace cada cambio):') || '').trim(); SB.autor = a || 'Sin nombre'; try { localStorage.setItem('tecq_autor', SB.autor); } catch (_) {} }
-  }
+$('edb').addEventListener('click', () => {
+  if (!ED.on && !sbOn()) { flash('La edición todavía no está activada'); return; }
   ED.on = !ED.on; $('edb').classList.toggle('on', ED.on); $('edb').textContent = ED.on ? 'Terminar de editar' : 'Editar'; render();
 });
 $('svno').addEventListener('click', () => { ED.dirty = 0; try { localStorage.removeItem('tecq_cat'); } catch (_) {} location.reload(); });
 $('svok').addEventListener('click', async () => {
-  if (!sbOn() || !SB.codigo) { $('svmsg').textContent = 'No se puede guardar todavía'; return; }
+  if (!sbOn()) { $('svmsg').textContent = 'No se puede guardar todavía'; return; }
   const ok = $('svok'); ok.disabled = true; $('svmsg').textContent = 'Guardando…';
   try {
     const t = await sbRpc('guardar_catalogo', {p_codigo: SB.codigo, p_data: CATALOGO, p_autor: SB.autor, p_base: SB.base});
@@ -397,8 +389,7 @@ $('svok').addEventListener('click', async () => {
     try { localStorage.setItem('tecq_cat', JSON.stringify({data: CATALOGO, updated_at: t})); } catch (_) {}
     $('svmsg').textContent = 'Guardado ✓ Ya lo ven todos'; setTimeout(() => { if (!ED.dirty) $('savebar').classList.remove('on'); }, 2500);
   } catch (err) {
-    if (err.code === 'codigo') { SB.codigo = ''; try { localStorage.removeItem('tecq_codigo'); } catch (_) {} $('svmsg').textContent = 'El código de edición ha cambiado. Pulsa Editar y ponlo otra vez.'; }
-    else if (err.code === 'conflict') $('svmsg').textContent = 'Otra persona guardó cambios mientras editabas. Pulsa Descartar para cargar su versión y repite tu cambio.';
+    if (err.code === 'conflict') $('svmsg').textContent = 'Otra persona guardó cambios mientras editabas. Pulsa Descartar para cargar su versión y repite tu cambio.';
     else $('svmsg').textContent = navigator.onLine === false ? 'Sin conexión: no se ha guardado' : 'No se ha podido guardar: ' + err.message.slice(0, 80);
   } finally { ok.disabled = false; }
 });
@@ -414,8 +405,8 @@ async function sbLoad() {
       try { localStorage.setItem('tecq_cat', JSON.stringify({data: CATALOGO, updated_at: SB.base})); } catch (_) {}
       if (changed) { try { at(path); if (sel) at(sel.split('.').map(Number)); } catch (_) { path = []; sel = null; } render(); }
       $('upd').textContent = '· Actualizado ' + new Date(SB.base).toLocaleString('es-ES', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) + (j[0].updated_by ? ' por ' + j[0].updated_by : '');
-    } else if (SB.codigo) {
-      SB.base = await sbRpc('guardar_catalogo', {p_codigo: SB.codigo, p_data: CATALOGO, p_autor: 'Carga inicial', p_base: null});
+    } else {
+      SB.base = await sbRpc('guardar_catalogo', {p_codigo: '', p_data: CATALOGO, p_autor: 'Carga inicial', p_base: null});
     }
   } catch (_) {}
 }
