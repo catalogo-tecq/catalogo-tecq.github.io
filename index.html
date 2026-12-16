@@ -183,6 +183,22 @@ const PATCHES = [
 const ADD_FOLDERS = [
   {en: ['Cardiolink'], carpeta: {"nombre": "Iluminación quirúrgica (Rutilight / Rutiside)", "items": [{"nombre": "Rutilight® · luz LED para instrumental (anillo 4–7 mm)", "precio": 75.0, "ref": "RL-01", "detalles": {"Tarifa": "75 €/ud · caja de 25 uds: 1.875 €", "H. Reina Sofía (Córdoba)": "70 €/ud (concurso hasta 30/04/2027, prorrogable)"}, "docs":[{"t": "Catálogo", "f": "docs/Cardiolink_Rutilight_Rutiside_Catalogo.pdf", "n": "Rutilight® y Rutiside® · catálogo"},{"t": "Ficha técnica", "f": "docs/Cardiolink_Rutilight_FichaTecnica.pdf", "n": "Rutilight® RL-01 · ficha técnica (MDR)"}]}, {"nombre": "Rutiside® · luz LED para instrumental grande (anillo 6–12 mm)", "precio": 75.0, "ref": "RS-01", "detalles": {"Tarifa": "75 €/ud · caja de 25 uds: 1.875 €", "H. Reina Sofía (Córdoba)": "70 €/ud (concurso hasta 30/04/2027, prorrogable)"}, "docs":[{"t": "Catálogo", "f": "docs/Cardiolink_Rutilight_Rutiside_Catalogo.pdf", "n": "Rutilight® y Rutiside® · catálogo"},{"t": "Ficha técnica", "f": "docs/Cardiolink_Rutiside_FichaTecnica.pdf", "n": "Rutiside® RS-01 · ficha técnica (MDR)"}]}]}}
 ];
+/* ===== Actualización IPST diciembre 2026 (se aplica una vez) ===== */
+const IPST_UPD = {"descat": [{"ref": "107-IP070316F1", "nombre": "IPST estoma 16x16x3 · DESCATALOGADA (solo depósito)", "estado": "Descatalogada por el fabricante (dic. 2026), sin stock. Sustituta: 107-IP072415F1 (15x15x2, chimenea 4 cm)"}, {"ref": "107-IP080316F1", "nombre": "IPST visible Ø 3x16x16 · DESCATALOGADA (solo depósito)", "estado": "Descatalogada por el fabricante (dic. 2026), sin stock. Sustituta: 107-IP082415F1 (visible 15x15x2, chimenea 4 cm)"}], "renombrar": [{"ref": "107-IP072415F1", "nombre": "IPST chimenea 4 cm 15x15x2 · recomendada para prevención", "estado": "Recomendada por DynaMesh para prevención (ensayo Chimney, JAMA Surg 2024)"}, {"ref": "107-IP103316F1", "nombre": "IPST-R reparación 16x16x3 (chimenea 3,5 cm)", "estado": "Reparación sin desinsertar el estoma"}], "nuevos": [{"nombre": "IPST visible chimenea 4 cm 15x15x2 · recomendada para prevención", "precio": "Consultar precio", "ref": "107-IP082415F1", "detalles": {}, "docs": [{"t": "Nota informativa", "f": "docs/Cardiolink_DynaMesh_IPST_NotaGama_Dic2026.pdf", "n": "IPST · actualización de gama (dic. 2026)"}, {"t": "Ficha técnica", "f": "docs/Cardiolink_DynaMesh_IPST_FichaTecnica.pdf", "n": "DynaMesh IPST (estoma)"}]}, {"nombre": "IPST-R reparación visible 16x16x3 (chimenea 3,5 cm)", "precio": "Consultar precio", "ref": "107-IP113316F1", "detalles": {}, "docs": [{"t": "Nota informativa", "f": "docs/Cardiolink_DynaMesh_IPST_NotaGama_Dic2026.pdf", "n": "IPST · actualización de gama (dic. 2026)"}, {"t": "Ficha técnica", "f": "docs/Cardiolink_DynaMesh_IPST_FichaTecnica.pdf", "n": "DynaMesh IPST (estoma)"}]}]};
+const IPST_NOTA = {"t": "Nota informativa", "f": "docs/Cardiolink_DynaMesh_IPST_NotaGama_Dic2026.pdf", "n": "IPST · actualización de gama (dic. 2026)"};
+function findRef(list, ref, out) { for (const x of list || []) { if (isFolder(x)) findRef(x.items, ref, out); else if (x.ref === ref) out.push(x); } return out; }
+function applyIpst() {
+  let ch = false;
+  const mark = (n, o) => { if (!n._ipst2026) { n.nombre = o.nombre; n._ipst2026 = 1; ch = true; } };
+  for (const o of IPST_UPD.descat.concat(IPST_UPD.renombrar)) for (const n of findRef(CATALOGO, o.ref, [])) mark(n, o);
+  let items = CATALOGO, f = null;
+  for (const nom of ["Cardiolink", "Mallas DynaMesh", "Hiato, estoma y suelo pélvico"]) { f = (items || []).find(x => x.nombre === nom); if (!f) break; items = f.items; }
+  if (f && Array.isArray(f.items)) for (const it of IPST_UPD.nuevos) if (!findRef(CATALOGO, it.ref, []).length) { f.items.push(JSON.parse(JSON.stringify(it))); ch = true; }
+  const all = []; (function w(l) { for (const x of l || []) { if (isFolder(x)) w(x.items); else if (/^107-IP/.test(x.ref || '') && /IPST/i.test(x.nombre || '')) all.push(x); } })(CATALOGO);
+  for (const n of all) { n.docs = n.docs || []; if (!n.docs.some(d => d.f === IPST_NOTA.f)) { n.docs.unshift(JSON.parse(JSON.stringify(IPST_NOTA))); ch = true; } }
+  return ch;
+}
+
 function applyPatches() {
   let ch = false;
   for (const a of ADD_FOLDERS) {
@@ -199,6 +215,7 @@ function applyPatches() {
     n.docs = n.docs || [];
     if (p.doc && !n.docs.some(d => d.f === p.doc.f)) { n.docs.push(p.doc); ch = true; if (p.ref && !n.ref) n.ref = p.ref; }
   }
+  if (applyIpst()) ch = true;
   return ch;
 }
 
