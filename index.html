@@ -217,7 +217,7 @@ function applyPvp() {
     n._pvp2612 = 1; ch = true;
   }
   for (const e of PVP_DIC26.new) {
-    if (byRef[e.item.ref]) continue;
+    if (byRef[e.item.ref] || ENDOLAP_FUERA.includes(e.item.ref)) continue;
     let f = null, docs = [];
     if (e.junto) { const s = byRef[e.junto]; if (!s) continue; f = parentOf.get(s); docs = s.docs || []; }
     else {
@@ -246,6 +246,19 @@ function applySueloPelvico() {
   return ch;
 }
 
+/* ===== Endolap: dejar solo las que se usan · dic 2026 ===== */
+const ENDOLAP_FUERA = ['107-PV101015F1', '107-PV101215F1', '107-PV101315F1', '107-PV101317F1', '107-PV101515F1', '107-PV141015F1', '107-PV120914F1'];
+function applyEndolap() {
+  let ch = false;
+  (function w(l) { for (const x of l || []) if (isFolder(x)) {
+    if (!x._el2612 && x.items.some(i => !isFolder(i) && /^107-PV1[0-4]/.test(i.ref || ''))) {
+      x.items = x.items.filter(i => isFolder(i) || !ENDOLAP_FUERA.includes(i.ref)); x._el2612 = 1; ch = true;
+    }
+    w(x.items);
+  } })(CATALOGO);
+  return ch;
+}
+
 function applyPatches() {
   let ch = false;
   for (const a of ADD_FOLDERS) {
@@ -265,6 +278,7 @@ function applyPatches() {
   if (applyIpst()) ch = true;
   if (applyPvp()) ch = true;
   if (applySueloPelvico()) ch = true;
+  if (applyEndolap()) ch = true;
   return ch;
 }
 
