@@ -192,7 +192,7 @@ function applyIpst() {
   const mark = (n, o) => { if (!n._ipst2026) { n.nombre = o.nombre; n._ipst2026 = 1; ch = true; } };
   for (const o of IPST_UPD.descat.concat(IPST_UPD.renombrar)) for (const n of findRef(CATALOGO, o.ref, [])) mark(n, o);
   let items = CATALOGO, f = null;
-  for (const nom of ["Cardiolink", "Mallas DynaMesh", "Hiato, estoma y suelo pélvico"]) { f = (items || []).find(x => x.nombre === nom); if (!f) break; items = f.items; }
+  for (const nom of ["Cardiolink", "Mallas DynaMesh", "Hiato, estoma y suelo pélvico"]) { f = (items || []).find(x => x.nombre === nom || (nom.startsWith("Hiato") && x.nombre === "Hiato y estoma")); if (!f) break; items = f.items; }
   if (f && Array.isArray(f.items)) for (const it of IPST_UPD.nuevos) if (!findRef(CATALOGO, it.ref, []).length) { f.items.push(JSON.parse(JSON.stringify(it))); ch = true; }
   const all = []; (function w(l) { for (const x of l || []) { if (isFolder(x)) w(x.items); else if (/^107-IP/.test(x.ref || '') && /IPST/i.test(x.nombre || '')) all.push(x); } })(CATALOGO);
   for (const n of all) { n.docs = n.docs || []; if (!n.docs.some(d => d.f === IPST_NOTA.f)) { n.docs.unshift(JSON.parse(JSON.stringify(IPST_NOTA))); ch = true; } }
@@ -232,6 +232,20 @@ function applyPvp() {
   return ch;
 }
 
+/* ===== Quitar suelo pélvico (no lo lleva TecQ) · dic 2026 ===== */
+const SP_FUERA = ['107-PV781715F1', '107-PV350323F1', '107-PV411050F1'];
+function applySueloPelvico() {
+  let ch = false;
+  (function w(l) { for (const x of l || []) if (isFolder(x)) {
+    if (x.nombre === 'Hiato, estoma y suelo pélvico' && !x._sp2612) {
+      const n0 = x.items.length; x.items = x.items.filter(i => isFolder(i) || !SP_FUERA.includes(i.ref));
+      x.nombre = 'Hiato y estoma'; x._sp2612 = 1; ch = true;
+    }
+    w(x.items);
+  } })(CATALOGO);
+  return ch;
+}
+
 function applyPatches() {
   let ch = false;
   for (const a of ADD_FOLDERS) {
@@ -250,6 +264,7 @@ function applyPatches() {
   }
   if (applyIpst()) ch = true;
   if (applyPvp()) ch = true;
+  if (applySueloPelvico()) ch = true;
   return ch;
 }
 
