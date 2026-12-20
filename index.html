@@ -259,6 +259,18 @@ function applyEndolap() {
   return ch;
 }
 
+/* ===== Bibliografía por familia · dic 2026 (añade el PDF si falta) ===== */
+const BIBLIO = {"carpetas": [[["Cardiolink", "Mallas DynaMesh"], {"t": "Bibliografía", "f": "docs/Cardiolink_DynaMesh_Bibliografia.pdf", "n": "Mallas DynaMesh® (PVDF)"}], [["Cardiolink", "Kits malla + pegamento"], {"t": "Bibliografía", "f": "docs/Cardiolink_DynaMesh_Bibliografia.pdf", "n": "Mallas DynaMesh® (PVDF)"}], [["Cardiolink", "Kits malla + pegamento"], {"t": "Bibliografía", "f": "docs/Cardiolink_Glubran_Bibliografia.pdf", "n": "Glubran® 2 / Glutack®"}], [["Cardiolink", "Pegamentos Glubran / Glutack"], {"t": "Bibliografía", "f": "docs/Cardiolink_Glubran_Bibliografia.pdf", "n": "Glubran® 2 / Glutack®"}], [["Cardiolink", "Cirugía bariátrica (Bariatric Solutions)"], {"t": "Bibliografía", "f": "docs/Cardiolink_Bariatrica_LiVaC_Bibliografia.pdf", "n": "Cirugía bariátrica"}], [["Cardiolink", "Custodiol"], {"t": "Bibliografía", "f": "docs/Cardiolink_Custodiol_Trasplante_Bibliografia.pdf", "n": "Custodiol® HTK y trasplante"}], [["Cardiolink", "Trasplante"], {"t": "Bibliografía", "f": "docs/Cardiolink_Custodiol_Trasplante_Bibliografia.pdf", "n": "Custodiol® HTK y trasplante"}], [["Cardiolink", "Protección radiológica"], {"t": "Bibliografía", "f": "docs/Cardiolink_Rampart_Bibliografia.pdf", "n": "Rampart®"}], [["Cardiolink", "Hemostáticos Traumastem (Bioster)"], {"t": "Bibliografía", "f": "docs/Cardiolink_Hemostaticos_Bibliografia.pdf", "n": "Hemostáticos Traumastem® (Bioster)"}], [["Cardiolink", "Robótica (Dex Surgical)"], {"t": "Bibliografía", "f": "docs/Cardiolink_DexSurgical_Bibliografia.pdf", "n": "Dex® Surgical"}], [["Biolitec", "Proctología"], {"t": "Bibliografía", "f": "docs/Biolitec_Proctologia_Bibliografia.pdf", "n": "biolitec® Proctología"}], [["Biolitec", "Vascular (varices)"], {"t": "Bibliografía", "f": "docs/Biolitec_ELVeS_Bibliografia.pdf", "n": "biolitec® ELVeS®"}], [["DGM", "Hemostáticos y pegamentos"], {"t": "Bibliografía", "f": "docs/DGM_Bibliografia.pdf", "n": "DGM"}], [["DGM", "Mallas biológicas Cellis"], {"t": "Bibliografía", "f": "docs/DGM_Bibliografia.pdf", "n": "DGM"}], [["DGM", "Clips de polímero Click'aV"], {"t": "Bibliografía", "f": "docs/DGM_Bibliografia.pdf", "n": "DGM"}]], "productos": [[["Biolitec", "Otras especialidades"], "TULA", {"t": "Bibliografía", "f": "docs/Biolitec_TULA_Bibliografia.pdf", "n": "biolitec® TULA®"}], [["Saesco", "Proctología"], "PPH", {"t": "Bibliografía", "f": "docs/Saesco_PPH_Bibliografia.pdf", "n": "Hemorroidopexia grapada (PPH)"}]]};
+function applyBiblio() {
+  let ch = false;
+  const find = ruta => { let items = CATALOGO, f = null; for (const nom of ruta) { f = (items || []).find(x => isFolder(x) && x.nombre === nom); if (!f) return null; items = f.items; } return f; };
+  const add = (it, d) => { it.docs = it.docs || []; if (!it.docs.some(x => x.f === d.f)) { it.docs.push(JSON.parse(JSON.stringify(d))); ch = true; } };
+  const all = (f, fn) => { for (const x of f.items || []) { if (isFolder(x)) all(x, fn); else fn(x); } };
+  for (const [ruta, d] of BIBLIO.carpetas) { const f = find(ruta); if (f) all(f, it => add(it, d)); }
+  for (const [ruta, m, d] of BIBLIO.productos) { const f = find(ruta); if (f) all(f, it => { if (!m || (it.nombre || '').includes(m)) add(it, d); }); }
+  return ch;
+}
+
 function applyPatches() {
   let ch = false;
   for (const a of ADD_FOLDERS) {
@@ -279,6 +291,7 @@ function applyPatches() {
   if (applyPvp()) ch = true;
   if (applySueloPelvico()) ch = true;
   if (applyEndolap()) ch = true;
+  if (applyBiblio()) ch = true;
   return ch;
 }
 
