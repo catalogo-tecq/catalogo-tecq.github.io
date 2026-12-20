@@ -290,6 +290,13 @@ function applyVideos() {
   return ch;
 }
 
+/* ===== Quitar Kits malla + pegamento · dic 2026 ===== */
+function applySinKits() {
+  const c = CATALOGO.find(x => isFolder(x) && x.nombre === 'Cardiolink'); if (!c) return false;
+  const n = c.items.length; c.items = c.items.filter(x => !(isFolder(x) && x.nombre === 'Kits malla + pegamento'));
+  return c.items.length !== n;
+}
+
 function applyPatches() {
   let ch = false;
   for (const a of ADD_FOLDERS) {
@@ -312,6 +319,7 @@ function applyPatches() {
   if (applyEndolap()) ch = true;
   if (applyBiblio()) ch = true;
   if (applyVideos()) ch = true;
+  if (applySinKits()) ch = true;
   return ch;
 }
 
