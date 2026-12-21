@@ -145,7 +145,7 @@ td.r small{color:var(--mute);font-size:11px;margin-right:3px}
   </div>
   <div class="status"><span id="st1"></span><span id="st2"></span></div>
 </div>
-<div class="savebar" id="savebar"><span id="svmsg">Cambios sin guardar</span><button class="no" id="svno">Descartar</button><button class="ok" id="svok">Guardar</button></div>
+<div class="savebar" id="savebar"><span id="svmsg">Cambios sin guardar</span><button class="no" id="svno">Descartar</button><button class="ok" id="svok">Aceptar</button></div>
 <p class="foot">TecQ &amp; Colaboradores · Precios en euros. <span id="upd"></span></p>
 </div>
 <script>
@@ -538,7 +538,7 @@ q.addEventListener('input', () => { sel = null; render(); });
 const ED = {on: false, dirty: 0, art: null, assets: null, confirm: null};
 const numIn = s => { const t = String(s).trim().replace(/\s*€$/, ''); if (/^\d{1,3}(\.\d{3})*(,\d+)?$|^\d+(,\d+)?$|^\d+\.\d{1,2}$/.test(t)) return parseFloat(/,/.test(t) || /\.\d{3}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t); return null; };
 const fmtIn = p => typeof p === 'number' ? String(p).replace('.', ',') : (p || '');
-function touch() { ED.dirty++; $('savebar').classList.add('on'); $('svmsg').textContent = 'Guardando en un momento…'; clearTimeout(svT); svT = setTimeout(guardar, 1200); }
+function touch() { ED.dirty++; $('savebar').classList.add('on'); $('svmsg').textContent = 'Cambios sin guardar · pulsa Aceptar para guardarlos'; }
 function ask(key, label) { if (ED.confirm === key) { ED.confirm = null; return true; } ED.confirm = key; flash(label); return false; }
 function flash(t) { $('svmsg').textContent = t; $('savebar').classList.add('on'); setTimeout(() => { if (!ED.dirty) $('savebar').classList.remove('on'); else $('svmsg').textContent = 'Cambios sin guardar'; }, 3000); }
 function edbar() {
@@ -592,7 +592,7 @@ $('prev').addEventListener('click', async e => {
   else if (a === 'deldoc') { n.docs.splice(+b.dataset.i, 1); touch(); editForm(); }
   else if (a === 'updoc') $('e_file').click();
   else if (a === 'addvid') { const u = $('e_vurl').value.trim(), id = ytId(u); if (!id) { $('e_msg').textContent = 'Pega un enlace de YouTube válido.'; return; } n.docs = n.docs || []; if (!n.docs.some(d => ytId(d.f) === id)) n.docs.push({t: 'Vídeo', f: 'https://youtu.be/' + id, n: $('e_vnom').value.trim() || 'Vídeo'}); touch(); editForm(); }
-  else if (a === 'viewprod') { ED.on = false; $('edb').classList.remove('on'); $('edb').textContent = 'Editar'; render(); }
+  else if (a === 'viewprod') { if (ED.dirty) { $('savebar').classList.add('on'); $('svmsg').textContent = '⚠️ Tienes cambios sin guardar: pulsa Aceptar para guardarlos o Descartar'; return; } ED.on = false; $('edb').classList.remove('on'); $('edb').textContent = 'Editar'; render(); }
   else if (a === 'delprod') { if (!ask('p' + sel, 'Pulsa otra vez "Borrar producto" para confirmar')) return; const p = sel.split('.').map(Number); at(p.slice(0, -1)).items.splice(p.at(-1), 1); sel = null; touch(); render(); }
 });
 $('prev').addEventListener('change', async e => {
@@ -608,7 +608,7 @@ $('prev').addEventListener('change', async e => {
     const r = await fetch(`${SB.url}/storage/v1/object/docs/${encodeURIComponent(key)}`, {method: 'POST', headers: sbH({'Content-Type': 'application/pdf', 'x-upsert': 'false'}), body: f});
     if (!r.ok) throw new Error((await r.text()).slice(0, 120));
     (n.docs = n.docs || []).push({t: dt, f: `${SB.url}/storage/v1/object/public/docs/${encodeURIComponent(key)}`, n: f.name.replace(/\.pdf$/i, '')}); touch(); editForm();
-    $('e_msg').textContent = 'PDF subido. Pulsa Guardar para que lo vean todos.';
+    $('e_msg').textContent = 'PDF subido. Pulsa Aceptar para que lo vean todos.';
   }
   catch (err) { msg.textContent = 'No se ha podido subir el PDF' + (err && err.message ? ': ' + err.message : '.'); }
 });
@@ -633,6 +633,7 @@ $('edbar').addEventListener('click', e => {
 });
 $('edb').addEventListener('click', () => {
   if (!ED.on && !sbOn()) { flash('La edición todavía no está activada'); return; }
+  if (ED.on && ED.dirty) { $('savebar').classList.add('on'); $('svmsg').textContent = '⚠️ Tienes cambios sin guardar: pulsa Aceptar para guardarlos o Descartar'; return; }
   ED.on = !ED.on; $('edb').classList.toggle('on', ED.on); $('edb').textContent = ED.on ? 'Terminar de editar' : 'Editar'; render();
 });
 $('svno').addEventListener('click', () => { ED.dirty = 0; try { localStorage.removeItem('tecq_cat'); } catch (_) {} location.reload(); });
@@ -686,8 +687,8 @@ try { const v = JSON.parse(sessionStorage.getItem('cat_view') || 'null'); sessio
 applyPatches();
 if (sbOn()) $('edb').style.display = 'inline-block';
 sbLoad();
-addEventListener('focus', () => { if (!ED.on) sbLoad(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && ED.dirty) guardar(); if (!document.hidden && !ED.on) sbLoad(); });
+addEventListener('focus', () => { if (!ED.on && !ED.dirty) sbLoad(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !ED.on && !ED.dirty) sbLoad(); });
 render();
 }
 </script>
