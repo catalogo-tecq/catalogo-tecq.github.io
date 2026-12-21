@@ -307,6 +307,22 @@ function applySas() {
   return ch;
 }
 
+/* ===== Biolitec: dejar solo Kit LHP, Kit SiLaC y Fibra SiLaC · dic 2026 (una vez) ===== */
+function applyBiolitecSolo() {
+  const b = CATALOGO.find(x => isFolder(x) && x.nombre === 'Biolitec'); if (!b || b._bl2612) return false;
+  const all = []; (function w(l) { for (const x of l || []) { if (isFolder(x)) w(x.items); else all.push(x); } })(b.items);
+  const by = r => all.find(x => x.ref === r);
+  const lhp = by('503100220'), sil = by('503100261'), fib = by('503100260');
+  const FB = [{"nombre": "Kit LHP (hemorroides)", "precio": 380, "ref": "503100220", "detalles": {"H. Quirónsalud Huelva": "380 € · oferta 10/2026", "H. de Antequera": "380 € · oferta 11/2026", "H.U. Torrecárdenas": "380 € · oferta 06/2026", "Vithas Sanatorio Virgen del Mar": "380 € · oferta 11/2026"}, "docs": [{"t": "Catálogo", "f": "docs/Biolitec_Proctologia_Catalogo.pdf", "n": "Proctología láser (LHP, FiLaC, SiLaC)"}, {"t": "Ficha técnica", "f": "docs/Biolitec_LHP_Kit_503100220_FichaTecnica.pdf", "n": "Kit LHP 503100220"}, {"t": "Bibliografía", "f": "docs/Biolitec_Proctologia_Bibliografia.pdf", "n": "biolitec® Proctología"}, {"t": "Vídeo", "f": "https://youtu.be/fU0OKN1Wnaw", "n": "LHP® · animación biolitec"}, {"t": "Vídeo", "f": "https://youtu.be/5po7xCTzjbU", "n": "HeLP® · animación biolitec"}], "sas": {"c": "100145147030", "g": "E43944"}}, {"nombre": "Kit SiLaC Sinus", "precio": "Consultar precio", "ref": "503100261", "detalles": {}, "docs": [{"t": "Catálogo", "f": "docs/Biolitec_Proctologia_Catalogo.pdf", "n": "Proctología láser (LHP, FiLaC, SiLaC)"}, {"t": "Bibliografía", "f": "docs/Biolitec_Proctologia_Bibliografia.pdf", "n": "biolitec® Proctología"}, {"t": "Vídeo", "f": "https://youtu.be/0sJpeNaoyBk", "n": "SiLaC® · sinus pilonidal"}]}, {"nombre": "Fibra SiLaC", "precio": "Consultar precio", "ref": "503100260", "detalles": {}, "docs": [{"t": "Catálogo", "f": "docs/Biolitec_Proctologia_Catalogo.pdf", "n": "Proctología láser (LHP, FiLaC, SiLaC)"}, {"t": "Bibliografía", "f": "docs/Biolitec_Proctologia_Bibliografia.pdf", "n": "biolitec® Proctología"}, {"t": "Vídeo", "f": "https://youtu.be/0sJpeNaoyBk", "n": "SiLaC® · sinus pilonidal"}]}];
+  const keep = [lhp || FB[0], sil || FB[1], fib || FB[2]].map(x => x.nombre ? x : JSON.parse(JSON.stringify(x)));
+  keep[2].nombre = 'Fibra SiLaC';
+  let pr = b.items.find(x => isFolder(x) && x.nombre === 'Proctología');
+  if (!pr) pr = {nombre: 'Proctología', items: []};
+  pr.items = keep;
+  b.items = [pr]; b._bl2612 = 1;
+  return true;
+}
+
 function applyPatches() {
   let ch = false;
   for (const a of ADD_FOLDERS) {
@@ -331,6 +347,7 @@ function applyPatches() {
   if (applyVideos()) ch = true;
   if (applySinKits()) ch = true;
   if (applySas()) ch = true;
+  if (applyBiolitecSolo()) ch = true;
   return ch;
 }
 
