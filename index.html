@@ -346,6 +346,15 @@ function applyFibraSilac() {
   return true;
 }
 
+/* ===== Fibra SiLaC precio 348 € sin IVA · dic 2026 (una vez) ===== */
+function applyPrecioSilac() {
+  const b = CATALOGO.find(x => isFolder(x) && x.nombre === 'Biolitec'); if (!b || b._bl2612e) return false;
+  const pr = b.items.find(x => isFolder(x) && x.nombre === 'Proctología'); if (!pr) return false;
+  const f = pr.items.find(x => x.ref === '503100250'); if (!f) return false;
+  f.precio = 348; b._bl2612e = 1;
+  return true;
+}
+
 function applyPatches() {
   let ch = false;
   for (const a of ADD_FOLDERS) {
@@ -373,6 +382,7 @@ function applyPatches() {
   if (applyBiolitecSolo()) ch = true;
   if (applyProctoFilac()) ch = true;
   if (applyFibraSilac()) ch = true;
+  if (applyPrecioSilac()) ch = true;
   if (applySas()) ch = true;
   return ch;
 }
