@@ -369,6 +369,15 @@ function applyHelp() {
   return true;
 }
 
+/* ===== Kit HeLP precio 400 € sin IVA · dic 2026 (una vez) ===== */
+function applyPrecioHelp() {
+  const b = CATALOGO.find(x => isFolder(x) && x.nombre === 'Biolitec'); if (!b || b._bl2612g) return false;
+  const pr = b.items.find(x => isFolder(x) && x.nombre === 'Proctología'); if (!pr) return false;
+  const f = pr.items.find(x => x.ref === '503400520'); if (!f) return false;
+  f.precio = 400; b._bl2612g = 1;
+  return true;
+}
+
 function applyPatches() {
   let ch = false;
   for (const a of ADD_FOLDERS) {
@@ -398,6 +407,7 @@ function applyPatches() {
   if (applyFibraSilac()) ch = true;
   if (applyPrecioSilac()) ch = true;
   if (applyHelp()) ch = true;
+  if (applyPrecioHelp()) ch = true;
   if (applySas()) ch = true;
   if (applySas()) ch = true;
   return ch;
