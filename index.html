@@ -336,6 +336,16 @@ function applyProctoFilac() {
   return true;
 }
 
+/* ===== Fibra SiLaC = 503100250 · dic 2026 (una vez) ===== */
+function applyFibraSilac() {
+  const b = CATALOGO.find(x => isFolder(x) && x.nombre === 'Biolitec'); if (!b || b._bl2612d) return false;
+  const pr = b.items.find(x => isFolder(x) && x.nombre === 'Proctología'); if (!pr) return false;
+  const f = pr.items.find(x => x.ref === '503100260' || x.nombre === 'Fibra SiLaC');
+  if (f) { f.ref = '503100250'; f.nombre = 'Fibra SiLaC'; delete f.sas; }
+  b._bl2612d = 1;
+  return true;
+}
+
 function applyPatches() {
   let ch = false;
   for (const a of ADD_FOLDERS) {
@@ -362,6 +372,7 @@ function applyPatches() {
   if (applySas()) ch = true;
   if (applyBiolitecSolo()) ch = true;
   if (applyProctoFilac()) ch = true;
+  if (applyFibraSilac()) ch = true;
   if (applySas()) ch = true;
   return ch;
 }
