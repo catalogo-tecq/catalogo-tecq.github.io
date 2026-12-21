@@ -325,6 +325,17 @@ function applyBiolitecSolo() {
   return true;
 }
 
+/* ===== Proctología: Kit LHP, Kit FiLaC y Fibra SiLaC · dic 2026 (una vez) ===== */
+function applyProctoFilac() {
+  const b = CATALOGO.find(x => isFolder(x) && x.nombre === 'Biolitec'); if (!b || b._bl2612c) return false;
+  const pr = b.items.find(x => isFolder(x) && x.nombre === 'Proctología'); if (!pr) return false;
+  const FIL = {"nombre": "Kit FiLaC (fístula anal)", "precio": 375, "ref": "503100255", "detalles": {"H. Quirónsalud Huelva": "375 € · oferta 10/2026", "H. de Antequera": "375 € · oferta 11/2026", "H.U. Torrecárdenas": "375 € · oferta 06/2026", "Vithas Sanatorio Virgen del Mar": "375 € · oferta 11/2026"}, "docs": [{"t": "Catálogo", "f": "docs/Biolitec_Proctologia_Catalogo.pdf", "n": "Proctología láser (LHP, FiLaC, SiLaC)"}, {"t": "Ficha técnica", "f": "docs/Biolitec_FiLaC_Kit_503100255_FichaTecnica.pdf", "n": "Kit FiLaC 503100255"}, {"t": "Bibliografía", "f": "docs/Biolitec_Proctologia_Bibliografia.pdf", "n": "biolitec® Proctología"}, {"t": "Vídeo", "f": "https://youtu.be/WOdvWzMAJzI", "n": "FiLaC® · cierre láser de fístula anal"}], "sas": {"c": "100145146727", "g": "E43944"}};
+  pr.items = pr.items.filter(x => x.ref !== '503100261');
+  if (!pr.items.some(x => x.ref === '503100255')) pr.items.splice(1, 0, JSON.parse(JSON.stringify(FIL)));
+  b._bl2612c = 1;
+  return true;
+}
+
 function applyPatches() {
   let ch = false;
   for (const a of ADD_FOLDERS) {
@@ -350,6 +361,8 @@ function applyPatches() {
   if (applySinKits()) ch = true;
   if (applySas()) ch = true;
   if (applyBiolitecSolo()) ch = true;
+  if (applyProctoFilac()) ch = true;
+  if (applySas()) ch = true;
   return ch;
 }
 
