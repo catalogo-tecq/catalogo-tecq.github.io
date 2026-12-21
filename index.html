@@ -355,6 +355,20 @@ function applyPrecioSilac() {
   return true;
 }
 
+/* ===== Proctología: añadir Kit HeLP 503400520 · dic 2026 (una vez) ===== */
+function applyHelp() {
+  const b = CATALOGO.find(x => isFolder(x) && x.nombre === 'Biolitec'); if (!b || b._bl2612f) return false;
+  const pr = b.items.find(x => isFolder(x) && x.nombre === 'Proctología'); if (!pr) return false;
+  if (!pr.items.some(x => x.ref === '503400520')) {
+    const lhp = pr.items.find(x => x.ref === '503100220');
+    const docs = ((lhp && lhp.docs) || []).filter(d => d.t === 'Catálogo' || d.t === 'Bibliografía').map(d => ({...d}));
+    docs.push({t: 'Vídeo', f: 'https://youtu.be/5po7xCTzjbU', n: 'HeLP® · animación biolitec'});
+    pr.items.splice(1, 0, {nombre: 'Kit HeLP (hemorroides)', precio: 'Consultar precio', ref: '503400520', detalles: {}, docs});
+  }
+  b._bl2612f = 1;
+  return true;
+}
+
 function applyPatches() {
   let ch = false;
   for (const a of ADD_FOLDERS) {
@@ -383,6 +397,8 @@ function applyPatches() {
   if (applyProctoFilac()) ch = true;
   if (applyFibraSilac()) ch = true;
   if (applyPrecioSilac()) ch = true;
+  if (applyHelp()) ch = true;
+  if (applySas()) ch = true;
   if (applySas()) ch = true;
   return ch;
 }
