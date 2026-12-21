@@ -297,6 +297,16 @@ function applySinKits() {
   return c.items.length !== n;
 }
 
+/* ===== Códigos SAS (Ofertas Técnicas Biolitec, feb. 2025) ===== */
+const SAS = {"400500420": {"c": "Pendiente de validar", "g": ""}, "400500410": {"c": "Pendiente de validar", "g": ""}, "400500400": {"c": "Pendiente de validar", "g": ""}, "503300405": {"c": "100145147434", "g": "F40862"}, "501300405": {"c": "100145147333", "g": "F40862"}, "503300415": {"c": "100146219462", "g": "G07777"}, "503200741": {"c": "100161614972", "g": ""}, "503200745": {"c": "100145147232", "g": "B53452"}, "503200740": {"c": "100161614770", "g": "B53452"}, "501200525": {"c": "100158876208", "g": "G02139"}, "503200525": {"c": "100158876400", "g": "G07458"}, "503200770": {"c": "100146128049", "g": ""}, "503200760": {"c": "100146127938", "g": ""}, "503200775": {"c": "100146128140", "g": ""}, "503200777": {"c": "100146146728", "g": "F69385"}, "503200776": {"c": "100146146829", "g": ""}, "503100410": {"c": "100145446959", "g": "E31296"}, "503200220": {"c": "100145445747", "g": ""}, "503200235": {"c": "100145445949", "g": ""}, "503200250": {"c": "100145446858", "g": ""}, "MP0009": {"c": "100145485741", "g": "B40006, F78607"}, "503100100": {"c": "100145630413", "g": "G10720"}, "503100150": {"c": "100145637786", "g": ""}, "503100250": {"c": "100145135817", "g": ""}, "503100130": {"c": "100145145818", "g": "E43944"}, "501100130": {"c": "100145146020", "g": "E43944"}, "501100185": {"c": "100145146222", "g": "E43944"}, "503100185": {"c": "100145146424", "g": "E43944"}, "503100255": {"c": "100145146727", "g": "E43944"}, "503400520": {"c": "100146219260", "g": ""}, "503100220": {"c": "100145147030", "g": "E43944"}, "503200835": {"c": "100145147535", "g": "E98057"}, "503100156": {"c": "100158796098", "g": "F98222"}, "503200620": {"c": "100158876703", "g": ""}, "503200610": {"c": "100158876804", "g": ""}};
+function applySas() {
+  let ch = false;
+  (function w(l) { for (const x of l || []) { if (isFolder(x)) { w(x.items); continue; }
+    const refs = String(x.ref || '').split(/\s*\/\s*/); const s = refs.map(r => SAS[r]).find(Boolean);
+    if (s && (!x.sas || x.sas.c !== s.c || x.sas.g !== s.g)) { x.sas = {c: s.c, g: s.g}; ch = true; } } })(CATALOGO);
+  return ch;
+}
+
 function applyPatches() {
   let ch = false;
   for (const a of ADD_FOLDERS) {
@@ -320,6 +330,7 @@ function applyPatches() {
   if (applyBiblio()) ch = true;
   if (applyVideos()) ch = true;
   if (applySinKits()) ch = true;
+  if (applySas()) ch = true;
   return ch;
 }
 
@@ -387,7 +398,7 @@ function preview() {
   const lo = Math.min(...cs.map(x => x[2] ?? 1e9));
   el.innerHTML = `<div class="ico">${fileIco(c, 44)}</div><h3>${esc(n.nombre)}</h3><div class="co">${esc(CATALOGO[p[0]].nombre)} · ${esc(at(p.slice(0, -1)).nombre)}</div>
     <div class="pv">${typeof n.precio === 'number' ? eur(n.precio) : isDesde(n) ? `<small>desde</small>${eur(num(n.precio))}` : (n.precio && n.precio!=='Sin precio' ? `<span class="na" style="font-size:16px">${n.precio}</span>` : '<span class="na" style="font-size:16px">Sin precio</span>')}</div>
-    <dl class="kv">${n.ref ? `<dt>Referencia</dt><dd>${esc(n.ref)}</dd>` : ''}${talla(n) ? `<dt>Talla</dt><dd>${esc(talla(n))}</dd>` : ''}<dt>Empresa</dt><dd>${esc(CATALOGO[p[0]].nombre)}</dd></dl>
+    <dl class="kv">${n.ref ? `<dt>Referencia</dt><dd>${esc(n.ref)}</dd>` : ''}${talla(n) ? `<dt>Talla</dt><dd>${esc(talla(n))}</dd>` : ''}${n.sas ? `<dt>Código SAS</dt><dd>${esc(n.sas.c)}</dd>${n.sas.g ? `<dt>Genérico SAS</dt><dd>${esc(n.sas.g)}</dd>` : ''}` : ''}<dt>Empresa</dt><dd>${esc(CATALOGO[p[0]].nombre)}</dd></dl>
     ${(n.docs||[]).length ? `<h5>Documentación</h5><div class="docs">${n.docs.map(d => `<button class="doc" data-doc="${esc(d.f)}" data-dt="${esc(d.t + ' · ' + (d.n||''))}">${ytId(d.f) ? '<svg width="22" height="22" viewBox="0 0 22 22"><rect x="1" y="4" width="20" height="14" rx="4" fill="#c8102e"/><path d="M9 8l5 3-5 3z" fill="#fff"/></svg>' : `<svg width="18" height="22" viewBox="0 0 18 22"><path d="M2 1h9l5 5v14a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="#fff" stroke="${d.t.startsWith('Ficha') ? '#0f6e7a' : '#c8102e'}" stroke-width="1.4"/><text x="9" y="16" font-size="5.5" text-anchor="middle" fill="${d.t.startsWith('Ficha') ? '#0f6e7a' : '#c8102e'}" font-family="Inter,sans-serif" font-weight="700">PDF</text></svg>`}<span><span class="dt">${esc(d.t)}</span><br><span style="color:#6b7280;font-size:12px">${esc(d.n||'')}</span></span><span class="dd">${ytId(d.f) ? 'Ver vídeo ›' : 'Ver ›'}</span></button>`).join('')}</div>` : ''}
     ${cs.length ? `<h5>Precio por cliente</h5>${cs.map(([k, v, x]) => `<div class="pc${x === lo && cs.length > 1 ? ' lo' : ''}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}` : ''}`;
 }
@@ -399,7 +410,7 @@ function render() {
     const walk = (items, p, names) => items.forEach((x, i) => {
       const np = [...p, i], nn = [...names, x.nombre];
       if (isFolder(x)) walk(x.items, np, nn);
-      else if ([x.nombre, x.ref, talla(x)].join(' ').toLowerCase().includes(term)) { html += row(x, np, nn.slice(0, -1).join(' › ')); shown++; }
+      else if ([x.nombre, x.ref, talla(x), x.sas ? x.sas.c + ' ' + x.sas.g : ''].join(' ').toLowerCase().includes(term)) { html += row(x, np, nn.slice(0, -1).join(' › ')); shown++; }
     });
     walk(CATALOGO, [], []);
     if (!shown) html = `<tr><td colspan="4" class="m" style="text-align:center;padding:30px">No hay productos que coincidan con “${esc(q.value)}”.</td></tr>`;
